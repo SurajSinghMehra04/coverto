@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Converto — Universal File Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+
+<!-- Register service worker early so COOP/COEP headers are active before
+     any other scripts run. Required for SharedArrayBuffer on GitHub Pages. -->
+<script>
+  if ('serviceWorker' in navigator) {
+    // Register SW from root scope so it covers the entire origin
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => {
+      // If a new SW just installed, reload once so the headers take effect
+      if (reg.installing) {
+        reg.installing.addEventListener('statechange', function() {
+          if (this.state === 'activated') window.location.reload();
+        });
+      }
+    }).catch(err => console.warn('SW registration failed:', err));
+  }
+</script>
+</head>
+<body>
+
+<div class="notif" id="notif"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Converto</div>
+  <ul class="nav-links">
+    <li><a href="#tools">Tools</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#faq">FAQ</a></li>
+    <li><a href="#tools" class="nav-cta">Start Converting →</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="badge"><span class="badge-dot"></span> 100% Free · No Registration · Fully Private</div>
+  <h1>Convert <span>Anything.</span><br>In Seconds.</h1>
+  <p>Real file conversion & compression for docs, images, audio, and video — powered by WebAssembly, right in your browser. Zero uploads.</p>
+  <div class="hero-btns">
+    <button class="btn-primary" onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">Get Started →</button>
+    <button class="btn-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">See Features</button>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Formats</div></div>
+    <div class="stat"><div class="stat-num">0ms</div><div class="stat-label">Upload Delay</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Private</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Files/Day</div></div>
+  </div>
+</section>
+
+<!-- TOOL APP -->
+<section class="app-section" id="tools">
+  <div class="section-label">Tool Suite</div>
+  <h2 class="section-title">Pick Your Tool</h2>
+  <p class="section-sub">Real conversion powered by FFmpeg, pdf-lib, and browser-image-compression. Everything runs locally.</p>
+
+  <!-- LOADING BANNER -->
+  <div class="lib-banner" id="lib-banner">
+    <span class="lib-spinner"></span>
+    <span id="lib-status">Loading FFmpeg (audio/video engine)... this takes ~5 seconds on first load.</span>
+  </div>
+
+  <!-- TABS -->
+  <div class="tool-tabs">
+    <button class="tab-btn active" onclick="switchTab('image', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      Image
+    </button>
+    <button class="tab-btn" onclick="switchTab('audio', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      Audio
+    </button>
+    <button class="tab-btn" onclick="switchTab('video', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      Video
+    </button>
+    <button class="tab-btn" onclick="switchTab('doc', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Document
+    </button>
+    <button class="tab-btn" onclick="switchTab('compress', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="21" y2="3"/><line x1="3" y1="21" x2="14" y2="10"/></svg>
+      Compress
+    </button>
+  </div>
+
+  <!-- IMAGE PANEL -->
+  <div class="tool-panel active" id="panel-image">
+    <div>
+      <div class="upload-zone" id="dropzone-image"
+        onclick="document.getElementById('file-image').click()"
+        ondragover="handleDrag(event,'image')"
+        ondragleave="handleDragLeave('image')"
+        ondrop="handleDrop(event,'image')">
+        <div class="upload-icon">🖼️</div>
+        <h3 id="dz-image-title">Drop your image here</h3>
+        <p id="dz-image-sub">JPG, PNG, WebP, GIF, BMP, TIFF — click to browse</p>
+        <button class="upload-btn">Choose Image</button>
+        <div class="format-chips">
+          <span class="chip">JPG</span><span class="chip">PNG</span><span class="chip">WEBP</span>
+          <span class="chip">GIF</span><span class="chip">BMP</span><span class="chip">TIFF</span>
+          <span class="chip">ICO</span><span class="chip">AVIF</span>
+        </div>
+      </div>
+      <input type="file" id="file-image" accept="image/*" onchange="handleFileSelect(this,'image')" />
+      <div class="progress-container" id="prog-image">
+        <div class="progress-label"><span id="prog-image-label">Converting...</span><span id="prog-image-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-image-fill"></div></div>
+      </div>
+      <div class="output-area" id="output-image"></div>
+    </div>
+    <div class="options-panel">
+      <h3 class="opts-title">Image Options</h3>
+      <div class="option-group">
+        <label>Output Format</label>
+        <select class="option-select" id="img-format">
+          <option value="image/webp">WebP (Recommended)</option>
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/gif">GIF</option>
+          <option value="image/bmp">BMP</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Quality — <span class="quality-val" id="img-quality-val">85</span>%</label>
+        <input type="range" class="quality-slider" id="img-quality" min="10" max="100" value="85"
+          oninput="document.getElementById('img-quality-val').textContent=this.value" />
+        <div class="quality-display"><span>Smaller</span><span>Higher Quality</span></div>
+      </div>
+      <div class="option-group">
+        <label>Max Width (px, 0 = original)</label>
+        <input type="number" class="option-select" id="img-width" value="0" min="0" placeholder="e.g. 1920" />
+      </div>
+      <div class="option-group">
+        <label>Max Height (px, 0 = original)</label>
+        <input type="number" class="option-select" id="img-height" value="0" min="0" placeholder="e.g. 1080" />
+      </div>
+      <button class="convert-btn" onclick="convertImage()"><span>🎨 Convert Image</span></button>
+    </div>
+  </div>
+
+  <!-- AUDIO PANEL -->
+  <div class="tool-panel" id="panel-audio">
+    <div>
+      <div class="upload-zone" id="dropzone-audio"
+        onclick="document.getElementById('file-audio').click()"
+        ondragover="handleDrag(event,'audio')"
+        ondragleave="handleDragLeave('audio')"
+        ondrop="handleDrop(event,'audio')">
+        <div class="upload-icon">🎵</div>
+        <h3 id="dz-audio-title">Drop your audio here</h3>
+        <p id="dz-audio-sub">MP3, WAV, OGG, FLAC, AAC, M4A and more</p>
+        <button class="upload-btn">Choose Audio</button>
+        <div class="format-chips">
+          <span class="chip">MP3</span><span class="chip">WAV</span><span class="chip">OGG</span>
+          <span class="chip">FLAC</span><span class="chip">AAC</span><span class="chip">M4A</span>
+        </div>
+      </div>
+      <input type="file" id="file-audio" accept="audio/*" onchange="handleFileSelect(this,'audio')" />
+      <div class="progress-container" id="prog-audio">
+        <div class="progress-label"><span id="prog-audio-label">Converting audio...</span><span id="prog-audio-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-audio-fill"></div></div>
+      </div>
+      <div class="output-area" id="output-audio"></div>
+    </div>
+    <div class="options-panel">
+      <h3 class="opts-title">Audio Options</h3>
+      <div class="option-group">
+        <label>Output Format</label>
+        <select class="option-select" id="audio-format">
+          <option value="mp3">MP3 (Universal)</option>
+          <option value="wav">WAV (Lossless)</option>
+          <option value="ogg">OGG (Open)</option>
+          <option value="aac">AAC (iOS/Mac)</option>
+          <option value="flac">FLAC (HiFi)</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Audio Quality — <span class="quality-val" id="audio-quality-val">5</span>/10</label>
+        <input type="range" class="quality-slider" id="audio-quality" min="0" max="9" value="5"
+          oninput="document.getElementById('audio-quality-val').textContent=this.value" />
+        <div class="quality-display"><span>Smaller</span><span>Better Quality</span></div>
+      </div>
+      <div class="option-group">
+        <label>Requires FFmpeg</label>
+        <div style="font-size:0.8rem;color:var(--muted);padding:0.5rem 0;">FFmpeg loads automatically. First use may take a few seconds.</div>
+      </div>
+      <button class="convert-btn" onclick="convertAudio()"><span>🎧 Convert Audio</span></button>
+    </div>
+  </div>
+
+  <!-- VIDEO PANEL -->
+  <div class="tool-panel" id="panel-video">
+    <div>
+      <div class="upload-zone" id="dropzone-video"
+        onclick="document.getElementById('file-video').click()"
+        ondragover="handleDrag(event,'video')"
+        ondragleave="handleDragLeave('video')"
+        ondrop="handleDrop(event,'video')">
+        <div class="upload-icon">🎬</div>
+        <h3 id="dz-video-title">Drop your video here</h3>
+        <p id="dz-video-sub">MP4, MKV, AVI, MOV, WebM and more</p>
+        <button class="upload-btn">Choose Video</button>
+        <div class="format-chips">
+          <span class="chip">MP4</span><span class="chip">MKV</span><span class="chip">AVI</span>
+          <span class="chip">MOV</span><span class="chip">WEBM</span><span class="chip">FLV</span>
+        </div>
+      </div>
+      <input type="file" id="file-video" accept="video/*" onchange="handleFileSelect(this,'video')" />
+      <div class="progress-container" id="prog-video">
+        <div class="progress-label"><span id="prog-video-label">Converting video...</span><span id="prog-video-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-video-fill"></div></div>
+      </div>
+      <div class="output-area" id="output-video"></div>
+    </div>
+    <div class="options-panel">
+      <h3 class="opts-title">Video Options</h3>
+      <div class="option-group">
+        <label>Output Format</label>
+        <select class="option-select" id="video-format">
+          <option value="mp4">MP4 (H.264)</option>
+          <option value="webm">WebM (VP8)</option>
+          <option value="avi">AVI</option>
+          <option value="mov">MOV</option>
+          <option value="mkv">MKV</option>
+          <option value="gif">GIF (Animation)</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Video Quality (CRF)</label>
+        <select class="option-select" id="video-crf">
+          <option value="18">18 — Visually Lossless</option>
+          <option value="23" selected>23 — Balanced (Default)</option>
+          <option value="28">28 — Smaller File</option>
+          <option value="32">32 — Compact</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Note on large videos</label>
+        <div style="font-size:0.8rem;color:var(--muted);padding:0.5rem 0;">Video conversion is CPU-intensive and runs entirely in your browser. Recommend files under 200MB for best experience.</div>
+      </div>
+      <button class="convert-btn" onclick="convertVideo()"><span>🎬 Convert Video</span></button>
+    </div>
+  </div>
+
+  <!-- DOCUMENT PANEL -->
+  <div class="tool-panel" id="panel-doc">
+    <div>
+      <div class="upload-zone" id="dropzone-doc"
+        onclick="document.getElementById('file-doc').click()"
+        ondragover="handleDrag(event,'doc')"
+        ondragleave="handleDragLeave('doc')"
+        ondrop="handleDrop(event,'doc')">
+        <div class="upload-icon">📄</div>
+        <h3 id="dz-doc-title">Drop your document here</h3>
+        <p id="dz-doc-sub">DOCX → HTML/Text, PDF merge/read, TXT → PDF</p>
+        <button class="upload-btn">Choose Document</button>
+        <div class="format-chips">
+          <span class="chip">DOCX</span><span class="chip">PDF</span><span class="chip">TXT</span>
+          <span class="chip">HTML</span>
+        </div>
+      </div>
+      <input type="file" id="file-doc" accept=".pdf,.doc,.docx,.txt,.html,.htm" onchange="handleFileSelect(this,'doc')" />
+      <div class="progress-container" id="prog-doc">
+        <div class="progress-label"><span id="prog-doc-label">Converting...</span><span id="prog-doc-pct">0%</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-doc-fill"></div></div>
+      </div>
+      <div class="output-area" id="output-doc"></div>
+    </div>
+    <div class="options-panel">
+      <h3 class="opts-title">Document Options</h3>
+      <div class="option-group">
+        <label>Conversion Type</label>
+        <select class="option-select" id="doc-mode">
+          <option value="docx-html">DOCX → HTML</option>
+          <option value="docx-txt">DOCX → Plain Text</option>
+          <option value="txt-pdf">TXT → PDF</option>
+          <option value="pdf-info">PDF → Info / Extract Text</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>About Document Tools</label>
+        <div style="font-size:0.8rem;color:var(--muted);padding:0.5rem 0;line-height:1.6;">
+          Uses <strong style="color:var(--text)">mammoth.js</strong> for DOCX conversion and <strong style="color:var(--text)">pdf-lib</strong> for PDF operations. All processing is local.
+        </div>
+      </div>
+      <button class="convert-btn" onclick="convertDoc()"><span>📄 Convert Document</span></button>
+    </div>
+  </div>
+
+  <!-- COMPRESS PANEL -->
+  <div class="tool-panel" id="panel-compress" style="grid-template-columns:1fr;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;flex-wrap:wrap;">
+      <div>
+        <div class="upload-zone" id="dropzone-compress"
+          onclick="document.getElementById('file-compress').click()"
+          ondragover="handleDrag(event,'compress')"
+          ondragleave="handleDragLeave('compress')"
+          ondrop="handleDrop(event,'compress')">
+          <div class="upload-icon">🗜️</div>
+          <h3 id="dz-compress-title">Drop any image to compress</h3>
+          <p id="dz-compress-sub">Reduce file size without losing quality</p>
+          <button class="upload-btn">Choose File</button>
+          <div class="format-chips">
+            <span class="chip">JPG</span><span class="chip">PNG</span><span class="chip">WEBP</span><span class="chip">GIF</span>
+          </div>
+        </div>
+        <input type="file" id="file-compress" accept="image/*" onchange="handleFileSelect(this,'compress')" />
+        <div class="progress-container" id="prog-compress">
+          <div class="progress-label"><span>Compressing...</span><span id="prog-compress-pct">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-compress-fill"></div></div>
+        </div>
+      </div>
+      <div class="options-panel">
+        <h3 class="opts-title">Compression Options</h3>
+        <div class="option-group">
+          <label>Target Size (KB)</label>
+          <input type="number" class="option-select" id="compress-target-kb" value="200" min="10" placeholder="e.g. 200" />
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Leave at 0 to use quality slider instead</div>
+        </div>
+        <div class="option-group">
+          <label>Quality — <span class="quality-val" id="compress-quality-val">80</span>%</label>
+          <input type="range" class="quality-slider" id="compress-quality" min="10" max="100" value="80"
+            oninput="document.getElementById('compress-quality-val').textContent=this.value" />
+        </div>
+        <div class="option-group">
+          <label>Max Width (px)</label>
+          <input type="number" class="option-select" id="compress-width" value="1920" min="100" />
+        </div>
+        <button class="convert-btn" onclick="compressImage()"><span>🗜️ Compress Image</span></button>
+      </div>
+    </div>
+    <div class="compression-visual" id="size-vis" style="display:none;">
+      <div class="size-box original">
+        <div class="size-box-label">Original Size</div>
+        <div class="size-box-value" id="size-original">—</div>
+      </div>
+      <div class="size-arrow">→</div>
+      <div class="size-box compressed">
+        <div class="size-box-label">Compressed</div>
+        <div class="size-box-value" id="size-compressed">—</div>
+      </div>
+    </div>
+    <div id="saved-badge-wrap" style="display:none;text-align:center;">
+      <div class="saved-badge" id="saved-badge">Saved 0%</div>
+    </div>
+    <div class="output-area" id="output-compress"></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="app-section" id="features">
+  <div class="section-label">Why Converto</div>
+  <h2 class="section-title">Built Different</h2>
+  <p class="section-sub">Not just another converter. Real processing. Real privacy.</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(93,122,246,0.2),rgba(124,93,246,0.1))">🔒</div>
+      <h3>100% Private</h3>
+      <p>Files never leave your device. All processing uses WebAssembly locally. Zero server uploads, ever.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(61,255,160,0.15),rgba(93,122,246,0.1))">⚡</div>
+      <h3>Real Conversions</h3>
+      <p>Powered by FFmpeg.wasm, pdf-lib, and browser-image-compression. Actually converts your files.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(255,217,92,0.15),rgba(246,93,154,0.1))">🎯</div>
+      <h3>Precision Control</h3>
+      <p>Quality sliders, bitrate control, resolution presets, and target file size — full control.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(246,93,154,0.15),rgba(124,93,246,0.1))">🌐</div>
+      <h3>Works Offline</h3>
+      <p>After first load, everything works without internet. Install as a PWA for offline access.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(61,255,160,0.15),rgba(93,122,246,0.1))">🗜️</div>
+      <h3>Smart Compression</h3>
+      <p>Target a specific file size in KB. The engine iterates to hit your target automatically.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:linear-gradient(135deg,rgba(93,122,246,0.2),rgba(61,255,160,0.1))">📄</div>
+      <h3>Document Support</h3>
+      <p>Convert DOCX to HTML or text, extract PDF content, create PDFs from plain text.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="app-section" id="how">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start">
+    <div>
+      <div class="section-label">How It Works</div>
+      <h2 class="section-title">Simple as 1-2-3</h2>
+      <p class="section-sub">From upload to download in under 10 seconds.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-line"></div>
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Upload Your File</h4>
+            <p>Drag & drop or click to select. No size limits — it's your device's RAM doing the work.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-line"></div>
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Choose Your Settings</h4>
+            <p>Pick the output format, adjust quality, set resolution — whatever you need.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-line"></div>
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Download Instantly</h4>
+            <p>Click Convert. Your file processes locally and downloads automatically when done.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1.5rem;">
+        <div style="font-family:var(--font-head);font-weight:700;margin-bottom:1rem;font-size:0.9rem;color:var(--muted);">RECENT CONVERSIONS</div>
+        <div id="recent-list"></div>
+        <div id="recent-empty" style="color:var(--muted);font-size:0.85rem;text-align:center;padding:1rem 0;">Your recent conversions will appear here...</div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1.5rem;">
+        <div style="font-family:var(--font-head);font-weight:700;margin-bottom:0.75rem;font-size:0.9rem;color:var(--muted);">POWERED BY</div>
+        <div style="display:flex;flex-direction:column;gap:0.5rem;">
+          <div class="lib-badge">⚙️ <strong>FFmpeg.wasm</strong> — Audio & Video conversion</div>
+          <div class="lib-badge">🖼️ <strong>browser-image-compression</strong> — Image compression</div>
+          <div class="lib-badge">📄 <strong>mammoth.js</strong> — DOCX conversion</div>
+          <div class="lib-badge">📋 <strong>pdf-lib</strong> — PDF creation & manipulation</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="app-section" id="faq">
+  <div class="section-label">FAQ</div>
+  <h2 class="section-title">Common Questions</h2>
+  <p class="section-sub">Everything you need to know about Converto.</p>
+  <div class="faq-list">
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(this)">Are my files secure? <span class="faq-arrow">▾</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Yes, completely. All file processing happens locally in your browser using WebAssembly. Your files are never uploaded to any server. We have zero access to your files.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(this)">Why does it take a moment to load? <span class="faq-arrow">▾</span></button>
+      <div class="faq-a"><div class="faq-a-inner">FFmpeg.wasm (the audio/video engine) is about 25MB and loads from a CDN on first use. It's cached after that, so subsequent visits are instant. Image and document tools load much faster.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(this)">What is the maximum file size? <span class="faq-arrow">▾</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Since everything processes locally, the limit is your device's RAM. Files up to ~500MB work well. For very large video files, a native app like HandBrake may be faster.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(this)">Is Converto really free? <span class="faq-arrow">▾</span></button>
+      <div class="faq-a"><div class="faq-a-inner">Yes, completely free. No watermarks, no registration, no credit card, no limits. It's open source.</div></div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFAQ(this)">Why can't I convert DOCX to PDF directly? <span class="faq-arrow">▾</span></button>
+      <div class="faq-a"><div class="faq-a-inner">True DOCX→PDF fidelity requires a full rendering engine like LibreOffice which can't run in a browser. We convert DOCX to HTML (which you can print-to-PDF) or extract text. For PDF creation, we support TXT→PDF directly.</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Converto</div>
+  <p>The privacy-first, lightning-fast file conversion tool.</p>
+  <div class="footer-links">
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Use</a>
+    <a href="#">GitHub</a>
+    <a href="#">Support</a>
+  </div>
+  <p style="margin-top:1rem;font-size:0.78rem;">© 2025 Converto. No files stored. No tracking. Just conversions.</p>
+</footer>
+
+<!-- LIBRARIES -->
+<script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+
+<!-- APP SCRIPTS -->
+<script src="js/utils.js"></script>
+<script src="js/image-converter.js"></script>
+<script src="js/audio-video-converter.js"></script>
+<script src="js/doc-converter.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
